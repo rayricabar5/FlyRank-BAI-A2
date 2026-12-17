@@ -1,6 +1,6 @@
 # Task API
 
-A simple RESTful Task API built with **Node.js**, **Express**, and **SQLite**. The API supports creating, reading, updating, and deleting tasks (CRUD) while storing data in a local SQLite database.
+A simple RESTful Task API built with **Node.js**, **Express**, and **PostgreSQL**. The API supports creating, reading, updating, and deleting tasks (CRUD) while storing data in a PostgreSQL database. The application and database are containerized and managed together using **Docker Compose**.
 
 ---
 
@@ -8,97 +8,92 @@ A simple RESTful Task API built with **Node.js**, **Express**, and **SQLite**. T
 
 - Node.js
 - Express.js
-- SQLite
-- better-sqlite3
+- PostgreSQL
+- `pg` (node-postgres)
 - Swagger UI
+- Docker
+- Docker Compose
 
 ---
 
-## Why SQLite?
+## Why PostgreSQL?
 
-SQLite was chosen because it is a lightweight, serverless relational database that stores all data in a single file. It is easy to set up, requires no separate database server, and is well suited for small applications and learning REST API development.
+PostgreSQL was chosen as the relational database management system for this project because it provides reliable data storage, structured querying, and support for concurrent database connections.
+
+Unlike SQLite, PostgreSQL operates as a separate database server, allowing the API and database to run as independent services. This setup also provides an opportunity to practice database connectivity, service networking, and containerized application deployment.
 
 ---
 
-## Database Location
+## Database Configuration
 
-The SQLite database is stored locally in the project root as:
+The project uses PostgreSQL as its primary database.
 
+The database is configured through the `DATABASE_URL` environment variable:
+
+```text
+postgres://postgres:dev@db:5432/tasks
 ```
-tasks.db
-```
 
-The database and its `tasks` table are automatically created when the application starts if they do not already exist.
+The connection string contains the following components:
+
+| Component | Value | Description |
+|---|---|---|
+| Username | `postgres` | Database user |
+| Password | `dev` | Database password (development only) |
+| Host | `db` | PostgreSQL service name in Docker Compose |
+| Port | `5432` | PostgreSQL default port |
+| Database | `tasks` | Database name |
+
+The database and its `tasks` table are initialized automatically when the application starts if they do not already exist.
+
+### Data Persistence
+
+PostgreSQL data is stored in a Docker-managed named volume called `taskdata`.
+
+This ensures that database records are retained even when the application and database containers are stopped and recreated.
 
 ---
 
 ## How to Start the Project
 
-1. Install the project dependencies:
+### Prerequisites
+
+- Docker Desktop
+- Docker Compose
+
+### 1. Clone the repository
 
 ```bash
-npm install
+git clone <repository-url>
+cd myapp
 ```
 
-2. Start the server:
+### 2. Build and start the application
+
+Run the following command from the project root:
 
 ```bash
-node index.js
+docker compose up --build
 ```
 
-3. Open the API in your browser:
+Docker Compose automatically:
 
-```
+- Builds the API image using the Dockerfile.
+- Pulls the PostgreSQL image.
+- Creates the API and database containers.
+- Configures networking between the services.
+- Creates the persistent database volume.
+- Starts the API after the database becomes healthy.
+
+### 3. Access the API
+
+Open the following URL in your browser:
+
+```text
 http://localhost:3000/
 ```
 
 Swagger documentation is available at:
 
-```
-http://localhost:3000/docs
-```
-
----
-
-## API Endpoints
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/tasks` | Retrieve all tasks |
-| GET | `/tasks/:id` | Retrieve a task by ID |
-| POST | `/tasks` | Create a new task |
-| PUT | `/tasks/:id` | Update a task |
-| DELETE | `/tasks/:id` | Delete a task |
-
----
-
-## Database Screenshot
-
-<img width="777" height="473" alt="Screenshot 2026-08-03 190142" src="https://github.com/user-attachments/assets/c24efdbd-0d7b-4179-8cdc-c28477695022" />
-
-
-## Example SQL Query
-
-<img width="438" height="410" alt="Screenshot 2026-08-03 190158" src="https://github.com/user-attachments/assets/2de62f7f-162c-45d2-8e61-6cf7052ee1eb" />
-
-
-Example output:
-
-| id | title | done |
-|---:|-------------------------------|-----:|
-| 1 | Feed the Dog | 0 |
-| 2 | Walk the Dog | 0 |
-| 3 | Do Homework in Digital Signal Processing | 0 |
-
----
-
-## Project Structure
-
-```
-.
-├── index.js
-├── openapi.json
-├── package.json
-├── tasks.db
-└── README.md
-```
+```text
+http://localhost
