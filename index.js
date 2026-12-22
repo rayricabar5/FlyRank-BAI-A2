@@ -20,6 +20,12 @@ const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_KEY;
 
 app.use(express.json());
+
+app.use((req, res, next) => {
+    console.log("Request body:", req.body);
+    next();
+});
+
 app.use("/docs", swaggerUI.serve, swaggerUI.setup(openapi));
 
 if (!SUPABASE_URL || ! SUPABASE_KEY) {
@@ -146,6 +152,102 @@ app.delete("/tasks/:id", async (req, res) => {
 
   return res.status(204).send();
 });
+
+//AUTH SIGNUP
+app.post("/auth/signup", async(req, res) => {
+    const {email, password} = req.body;
+
+    if (
+      !email ||
+      typeof email !== "string" ||
+      email.trim() === "" ||
+      !password ||
+      typeof password !== "string" ||
+      password.trim() === ""
+    ) {
+      return res.status(400).json({
+        error: "email and password cannot be empty"
+      });
+    }
+
+    try {
+      // SUPABASE SIGNUP
+      console.log("1. Signup request received");
+      console.log("2. Sending request to Supabase...");
+
+      const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password
+      });
+
+      console.log("3. Supabase response received");
+
+      if (error) {
+          console.log("Supabase error:", error.message);
+          return res.status(400).json({ error: error.message });
+      }
+
+      if (error) {
+        return res.status(400).json({
+          error: error.message
+        });
+      }
+
+      // SUCCESS
+      return res.status(201).json({
+        user: data.user
+      });
+
+    } catch (error) {
+      console.error("Signup exception:", error);
+      return res.status(500).json({
+        error: "Internal server error"
+      });
+    }
+});
+
+//AUTH LOGIN
+
+app.post("/auth/login", async (req, res) => {
+    const {email, password} = req.body;
+
+    if (
+      email === undefined ||
+      typeof email !== "string" ||
+      email.trim() === "" ||
+      password === undefined ||
+      typeof password !== "string" ||
+      password.trim() === ""
+    ){
+      return res.status(400).json({
+        error: "email and password cannot be empty"
+      });
+    }
+
+    try {
+      const {data, error} = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password: password
+      });
+
+      if (error) {
+        return res.status(401).json({
+          error: "Invalid login credentials"
+        });
+      };
+
+      return res.status(200).json({
+        access_token: data.session.access_token,
+        refresh_token: data.session.refresh_token
+      });
+    } catch (error) {
+      return res.status(500).json({
+        error: "Internal server error"
+      });
+    };
+  });
+
+
 
 // START SERVER AFTER DATABASE INITIALIZATION
 
