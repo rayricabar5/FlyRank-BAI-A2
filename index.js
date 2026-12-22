@@ -1,8 +1,9 @@
-require('dotenv').config();
+require("dotenv").config();
 
 const express = require('express');
 const swaggerUI = require("swagger-ui-express");
 const openapi = require("./openapi.json");
+const { createClient } = require('@supabase/supabase-js');
 
 const {
   initializeDatabase,
@@ -14,16 +15,34 @@ const {
 } = require("./taskrepository");
 
 const app = express();
-const port = 3000;
+const PORT = process.env.PORT || 3000;
+const SUPABASE_URL = process.env.SUPABASE_URL;
+const SUPABASE_KEY = process.env.SUPABASE_KEY;
 
 app.use(express.json());
 app.use("/docs", swaggerUI.serve, swaggerUI.setup(openapi));
+
+if (!SUPABASE_URL || ! SUPABASE_KEY) {
+  throw new Error('Missing Supabase credentials')
+}
+
+const supabase = createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+// //START SERVER
+// app.listen(PORT, () => {
+//     console.log(`Server running on port ${PORT}`);
+//     console.log('Supabase client initialized successfully!');
+// });
 
 // HEALTH AND STATUS CHECK
 app.get("/", (req, res) => {
   res.json({
     name: "Task API",
     version: "1.0",
+    message: "Server running and Supabase client intialized",
     endpoints: ["/tasks"]
   });
 });
@@ -134,8 +153,8 @@ async function startServer() {
   try {
     await initializeDatabase();
 
-    app.listen(port, () => {
-      console.log(`Example app listening on port ${port}`);
+    app.listen(PORT, () => {
+      console.log(`Example app listening on port ${PORT}`);
     });
   } catch (error) {
     console.error("Failed to initialize database:", error);
