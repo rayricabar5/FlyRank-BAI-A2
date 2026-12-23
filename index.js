@@ -247,7 +247,38 @@ app.post("/auth/login", async (req, res) => {
     };
   });
 
+// AUTH PUBLIC INFO
 
+app.get("/public/info", async(req, res) => {
+  return res.status(200).json({
+    message: "Welcome stranger! This info is public."
+  });
+});
+
+
+//AUTH PROTECTED INFO
+app.get("/protected/profile", async(req, res) => {
+  const auth_header = req.headers.authorization;
+  
+  if (!auth_header || !auth_header.startsWith("Bearer ")){
+    return res.status(401).json({
+      error: "Access token required"
+    });
+  }
+
+  const accessToken = auth_header.split(" ")[1];
+
+  if(!accessToken){
+    return res.status(401).json({
+      error: "Access token required"
+    });
+  }
+
+  return res.status(200).json({
+    message: "Access token received",
+    access_token: accessToken
+  });
+});
 
 // START SERVER AFTER DATABASE INITIALIZATION
 
