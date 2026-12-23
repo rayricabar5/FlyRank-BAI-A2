@@ -187,12 +187,6 @@ app.post("/auth/signup", async(req, res) => {
           return res.status(400).json({ error: error.message });
       }
 
-      if (error) {
-        return res.status(400).json({
-          error: error.message
-        });
-      }
-
       // SUCCESS
       return res.status(201).json({
         user: data.user
@@ -241,6 +235,8 @@ app.post("/auth/login", async (req, res) => {
         refresh_token: data.session.refresh_token
       });
     } catch (error) {
+      console.error("Login exception:", error);
+
       return res.status(500).json({
         error: "Internal server error"
       });
@@ -266,18 +262,36 @@ app.get("/protected/profile", async(req, res) => {
     });
   }
 
-  const accessToken = auth_header.split(" ")[1];
+  const match = auth_header.match(/^Bearer\s+(\S+)$/i);
 
-  if(!accessToken){
+  if (!match) {
     return res.status(401).json({
-      error: "Access token required"
+      error: "Access Token Required. Invalid authorization header format"
     });
-  }
+  };
 
-  return res.status(200).json({
-    message: "Access token received",
-    access_token: accessToken
-  });
+  const accessToken = match[1];
+
+  try{
+    const {data, error} = await supabase.auth.getUser(accessToken);
+
+    if (error || !data.user) {
+      return res.status(401).json({
+        error: "Invalid or expired token"
+      });
+    }
+
+    return res.status(200).json({
+      id: data.user.id,
+      email: data.user.email,
+      created_at: data.user.created_at
+    });
+
+  } catch (error) {
+    return res.status(500).json({
+      error: "Internal server error"
+    });
+  };
 });
 
 // START SERVER AFTER DATABASE INITIALIZATION
