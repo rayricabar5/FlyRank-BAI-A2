@@ -34,6 +34,25 @@
       }
     },
 
+    "/protected/profile": {
+      "get": {
+        "summary": "Get authenticated user profile",
+        "security": [
+          {
+            "BearerAuth": [] 
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authenticated user profile returned successfully"
+          },
+          "401": {
+            "description": "Missing, invalid, or expired access token"
+          }
+        }
+      }
+    },
+
     "/tasks": {
       "get": {
         "summary": "Returns all tasks",
@@ -75,6 +94,7 @@
             }
           }
         },
+
         "responses": {
           "201": {
             "description": "Task created",
@@ -196,9 +216,67 @@
           }
         }
       }
+    },
+
+    "/protected/dashboard": {
+      "get": {
+        "summary": "Get authenticated user dashboard",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dashboard accessed successfully"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    
+    "/auth/logout": {
+      "post": {
+        "summary": "Log out authenticated user",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["refresh_token"],
+                "properties": {
+                  "refresh_token": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+
+        "responses": {
+            "204": {
+          "description": "Successfully logged out"
+          },
+          "400": {
+            "description": "Refresh token required"
+          },
+          "401": {
+            "description": "Invalid session or unauthorized"
+          }
+        }
+      }
     }
   },
-
+  
   "components": {
     "schemas": {
       "Task": {
@@ -217,6 +295,13 @@
             "example": false
           }
         }
+      }
+    },
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
       }
     }
   }

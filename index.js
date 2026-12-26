@@ -253,10 +253,77 @@ app.get("/public/info", async(req, res) => {
 
 
 //AUTH PROTECTED INFO
-app.get("/protected/profile", async(req, res) => {
+app.get("/protected/profile", authenticator, (req, res) => {
+  return res.status(200).json({
+        id: req.user.id,
+        email: req.user.email,
+        created_at: req.user.created_at
+    });
+});
+
+//AUTH LOGOUT
+app.post("/auth/logout", authenticator, async (req, res) => {
+  const refreshToken = req.body?.refresh_token;
+
+  if (!refreshToken || typeof refreshToken !== "string"){
+    return res.status(400).json({
+      error: "Refresh token required"
+    });
+  }
+
+  try {
+    const logout_client = createClient(SUPABASE_URL, SUPABASE_KEY, {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false,
+        detectSessionInUrl: false
+      }
+    });
+
+    const {error: sessionError} = await logout_client.auth.setSession({
+        access_token: req.headers.authorization.match(/^Bearer\s+(\S+)$/i)[1],
+        refresh_token: refreshToken
+    });
+
+    if (sessionError) {
+      return res.status(401).json({
+        error: "Invalid session"
+      });
+    }
+
+    const { error } = await logout_client.auth.signOut({
+      scope: "local"
+    });
+
+    if (error) {
+      return res.status(401).json({
+        error: error.message
+      });
+    }
+
+    return res.status(204).send();
+
+  } catch (error) {
+    console.error("Logout exception:", error);
+    return res.status(500).json({
+      error: "Internal server error"
+    });
+  };
+});
+
+//DASHBOARD
+app.get("/protected/dashboard", authenticator, (req, res) => {
+  return res.status(200).json({
+    message: "Welcome to your dashboard!",
+    user_id: req.user.id
+  });
+});
+
+//AUTH MIDDLEWARE
+async function authenticator(req, res, next) {
   const auth_header = req.headers.authorization;
   
-  if (!auth_header || !auth_header.startsWith("Bearer ")){
+  if (!auth_header || typeof auth_header !== "string"){
     return res.status(401).json({
       error: "Access token required"
     });
@@ -281,18 +348,18 @@ app.get("/protected/profile", async(req, res) => {
       });
     }
 
-    return res.status(200).json({
-      id: data.user.id,
-      email: data.user.email,
-      created_at: data.user.created_at
-    });
+    req.user = data.user;
+
+    next();
 
   } catch (error) {
+    console.error("Authentication error:", error);
     return res.status(500).json({
       error: "Internal server error"
     });
   };
-});
+}
+
 
 // START SERVER AFTER DATABASE INITIALIZATION
 
